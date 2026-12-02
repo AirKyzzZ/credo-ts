@@ -539,6 +539,7 @@ export class OpenId4VpVerifierService {
       authorizationResponse,
       origin,
     })
+    result.verificationSession.authorizationResponsePayload = result.authorizationResponsePayload
 
     // NOTE: we always currently include only one key, and also use 'use=enc'. If we change
     // that, we should change this. I think we should return the jarm key in the openid4vp lib
@@ -792,7 +793,6 @@ export class OpenId4VpVerifierService {
       throw error
     }
 
-    result.verificationSession.authorizationResponsePayload = result.authorizationResponsePayload
     await this.updatePendingState(
       agentContext,
       result.verificationSession,

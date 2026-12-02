@@ -1486,6 +1486,7 @@ pUGCFdfNLQIgHGSa5u5ZqUtCrnMiaEageO71rjzBlov0YUH4+6ELioY=
       const storedSession = await verifier.agent.openid4vc.verifier.getVerificationSessionById(verificationSession.id)
       expect(storedSession.state).toEqual(OpenId4VcVerificationSessionState.Error)
       expect(storedSession.errorMessage).toEqual('message bus unavailable')
+      expect(storedSession.authorizationResponsePayload).toMatchObject({ vp_token: { degree: [expect.any(String)] } })
     })
 
     it('answers the wallet with the error response of an Oauth2ServerErrorResponseError thrown by the handler', async () => {
@@ -3935,6 +3936,7 @@ pUGCFdfNLQIgHGSa5u5ZqUtCrnMiaEageO71rjzBlov0YUH4+6ELioY=
       verificationSessionId,
     })
 
+    expect(verificationSession.authorizationResponsePayload).toMatchObject({ vp_token: expect.any(Object) })
     expect(verificationSession.errorMessage).toEqual(`Presentation submission does not satisfy presentation request.
 {
   "error": "invalid_request",

@@ -1155,7 +1155,7 @@ export class OpenId4VcIssuerService {
         credentialRequest.proof === undefined &&
         credentialRequest.proofs === undefined
       ) {
-        await this.updateState(agentContext, issuanceSession, OpenId4VcIssuanceSessionState.CredentialRequestReceived)
+        await this.updateStateToCredentialRequestReceived(agentContext, issuanceSession)
         return undefined
       }
 
@@ -1208,24 +1208,7 @@ export class OpenId4VcIssuerService {
       })
     }
 
-    // Under a lock, so it doesn't overwrite the progress of a concurrent credential request, or move a session with
-    // issued credentials back to `CredentialRequestReceived`
-    const result = await this.updateIssuanceSessionWithLock(agentContext, issuanceSession, {
-      allowedStates: credentialRequestStates,
-      update: (record) => {
-        if (record.state !== OpenId4VcIssuanceSessionState.CredentialsPartiallyIssued) {
-          record.state = OpenId4VcIssuanceSessionState.CredentialRequestReceived
-        }
-        return true
-      },
-      error: new OpenId4VcIssuanceSessionStateError({
-        error: Oauth2ErrorCodes.CredentialRequestDenied,
-        error_description: 'The issuance session does not accept credential requests',
-      }),
-    })
-    if (result.issuanceSession.state !== result.previousState) {
-      this.emitStateChangedEvent(agentContext, result.issuanceSession, result.previousState)
-    }
+    await this.updateStateToCredentialRequestReceived(agentContext, issuanceSession)
 
     if (proofType === 'attestation') {
       const keyAttestationJwt = proofValue[0]
@@ -2352,6 +2335,30 @@ export class OpenId4VcIssuerService {
       return undefined
     }
     return { issuanceSession: updatedIssuanceSession, previousState }
+  }
+
+  private async updateStateToCredentialRequestReceived(
+    agentContext: AgentContext,
+    issuanceSession: OpenId4VcIssuanceSessionRecord
+  ) {
+    // Under a lock, so it doesn't overwrite the progress of a concurrent credential request, or move a session with
+    // issued credentials back to `CredentialRequestReceived`
+    const result = await this.updateIssuanceSessionWithLock(agentContext, issuanceSession, {
+      allowedStates: credentialRequestStates,
+      update: (record) => {
+        if (record.state !== OpenId4VcIssuanceSessionState.CredentialsPartiallyIssued) {
+          record.state = OpenId4VcIssuanceSessionState.CredentialRequestReceived
+        }
+        return true
+      },
+      error: new OpenId4VcIssuanceSessionStateError({
+        error: Oauth2ErrorCodes.CredentialRequestDenied,
+        error_description: 'The issuance session does not accept credential requests',
+      }),
+    })
+    if (result.issuanceSession.state !== result.previousState) {
+      this.emitStateChangedEvent(agentContext, result.issuanceSession, result.previousState)
+    }
   }
 
   /**

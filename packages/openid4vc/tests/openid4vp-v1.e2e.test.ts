@@ -1470,6 +1470,7 @@ pUGCFdfNLQIgHGSa5u5ZqUtCrnMiaEageO71rjzBlov0YUH4+6ELioY=
 
       const storedSession = await verifier.agent.openid4vc.verifier.getVerificationSessionById(verificationSession.id)
       expect(storedSession.state).toEqual(OpenId4VcVerificationSessionState.ResponseVerified)
+      expect(storedSession.rawInvalidAuthorizationResponsePayload).toBeUndefined()
     })
 
     it('answers the wallet with an error and moves the session to Error when the handler throws', async () => {
@@ -1487,7 +1488,8 @@ pUGCFdfNLQIgHGSa5u5ZqUtCrnMiaEageO71rjzBlov0YUH4+6ELioY=
       const storedSession = await verifier.agent.openid4vc.verifier.getVerificationSessionById(verificationSession.id)
       expect(storedSession.state).toEqual(OpenId4VcVerificationSessionState.Error)
       expect(storedSession.errorMessage).toEqual('message bus unavailable')
-      expect(storedSession.authorizationResponsePayload).toEqual(authorizationResponsePayload)
+      expect(storedSession.rawInvalidAuthorizationResponsePayload).toEqual(authorizationResponsePayload)
+      expect(storedSession.authorizationResponsePayload).toBeUndefined()
     })
 
     it('answers the wallet with the error response of an Oauth2ServerErrorResponseError thrown by the handler', async () => {
@@ -3938,7 +3940,8 @@ pUGCFdfNLQIgHGSa5u5ZqUtCrnMiaEageO71rjzBlov0YUH4+6ELioY=
       verificationSessionId,
     })
 
-    expect(verificationSession.authorizationResponsePayload).toEqual(authorizationResponsePayload)
+    expect(verificationSession.rawInvalidAuthorizationResponsePayload).toEqual(authorizationResponsePayload)
+    expect(verificationSession.authorizationResponsePayload).toBeUndefined()
     expect(verificationSession.errorMessage).toEqual(`Presentation submission does not satisfy presentation request.
 {
   "error": "invalid_request",
@@ -3992,6 +3995,7 @@ pUGCFdfNLQIgHGSa5u5ZqUtCrnMiaEageO71rjzBlov0YUH4+6ELioY=
     expect(updatedVerificationSession.errorMessage).toEqual(
       `The wallet returned an openid4vp authorization error response.\n${JSON.stringify(errorResponse, null, 2)}`
     )
+    expect(updatedVerificationSession.rawInvalidAuthorizationResponsePayload).toEqual(errorResponse)
   })
 
   it('returns redirect_uri for a failed verification, but not when the response is replayed', async () => {
@@ -4138,6 +4142,7 @@ pUGCFdfNLQIgHGSa5u5ZqUtCrnMiaEageO71rjzBlov0YUH4+6ELioY=
     })
 
     const expiredSession = await verifier.agent.openid4vc.verifier.getVerificationSessionById(verificationSession.id)
+    expect(expiredSession.rawInvalidAuthorizationResponsePayload).toBeUndefined()
     expect(expiredSession.authorizationResponsePayload).toBeUndefined()
 
     const replayResponse = await postAuthorizationResponse()
